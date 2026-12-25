@@ -1294,6 +1294,17 @@ typedef union _MACHTTRANSMIT_SETTING {
 	USHORT word;
 } MACHTTRANSMIT_SETTING, *PMACHTTRANSMIT_SETTING;
 
+/* per-client security mode, keep in sync with ralink_priv.h (httpd) */
+enum STA_SEC_MODE {
+	STA_SEC_UNKNOWN = 0,
+	STA_SEC_OPEN,
+	STA_SEC_WEP,
+	STA_SEC_WPA,
+	STA_SEC_WPA2,
+	STA_SEC_WPA3,
+	STA_SEC_OWE,
+};
+
 typedef struct _RT_802_11_MAC_ENTRY {
 	UCHAR ApIdx;
 	UCHAR Addr[MAC_ADDR_LEN];
@@ -1306,6 +1317,7 @@ typedef struct _RT_802_11_MAC_ENTRY {
 #ifdef CUSTOMER_DCC_FEATURE
 	CHAR AvgRssi3;
 #endif
+	UCHAR SecMode;		/* enum STA_SEC_MODE, uses a former padding byte */
 	UINT32 ConnectedTime;
 	HTTRANSMIT_SETTING TxRate;
 #ifdef CUSTOMER_DCC_FEATURE

@@ -1034,6 +1034,28 @@ print_apcli_wds_entry(webs_t wp, RT_802_11_MAC_ENTRY *me, int num_ss_rx)
 	return ret;
 }
 
+static const char *
+get_sec_mode_str(unsigned char sec_mode)
+{
+	switch (sec_mode)
+	{
+	case STA_SEC_OPEN:
+		return "Open";
+	case STA_SEC_WEP:
+		return "WEP";
+	case STA_SEC_WPA:
+		return "WPA";
+	case STA_SEC_WPA2:
+		return "WPA2";
+	case STA_SEC_WPA3:
+		return "WPA3";
+	case STA_SEC_OWE:
+		return "OWE";
+	default:
+		return "-";
+	}
+}
+
 static int
 print_sta_list(webs_t wp, RT_802_11_MAC_TABLE *mp, int num_ss_rx, int ap_idx)
 {
@@ -1047,8 +1069,8 @@ print_sta_list(webs_t wp, RT_802_11_MAC_TABLE *mp, int num_ss_rx, int ap_idx)
 	ret += websWrite(wp, "\nAP %s Stations List\n", (ap_idx == 0) ? "Main" : "Guest");
 #endif
 	ret += websWrite(wp, "----------------------------------------\n");
-	ret += websWrite(wp, "%-19s%-8s%-4s%-4s%-4s%-5s%-5s%-7s%-7s%-5s%-4s%-12s\n",
-			   "MAC", "PhyMode", " BW", "MCS", "SGI", "LDPC", "STBC", "TxRate", "RxRate", "RSSI", "PSM", "Connect Time");
+	ret += websWrite(wp, "%-19s%-8s%-4s%-4s%-4s%-5s%-5s%-7s%-7s%-5s%-4s%-5s%-12s\n",
+			   "MAC", "PhyMode", " BW", "MCS", "SGI", "LDPC", "STBC", "TxRate", "RxRate", "RSSI", "PSM", "Auth", "Connect Time");
 
 	for (i = 0; i < mp->Num; i++) {
 		if ((int)mp->Entry[i].ApIdx != ap_idx)
@@ -1073,7 +1095,7 @@ print_sta_list(webs_t wp, RT_802_11_MAC_TABLE *mp, int num_ss_rx, int ap_idx)
 		bzero(&RxRate, sizeof(RxRate));
 		RxRate.word = mp->Entry[i].LastRxRate;
 		
-		ret += websWrite(wp, "%02X:%02X:%02X:%02X:%02X:%02X  %-7s %3s %3d %3s %4s %4s %5dM %5dM %4d %3s %02d:%02d:%02d\n",
+		ret += websWrite(wp, "%02X:%02X:%02X:%02X:%02X:%02X  %-7s %3s %3d %3s %4s %4s %5dM %5dM %4d %3s %-4s %02d:%02d:%02d\n",
 				mp->Entry[i].Addr[0], mp->Entry[i].Addr[1], mp->Entry[i].Addr[2],
 				mp->Entry[i].Addr[3], mp->Entry[i].Addr[4], mp->Entry[i].Addr[5],
 				GetPhyMode(mp->Entry[i].TxRate.field.MODE),
@@ -1085,6 +1107,7 @@ print_sta_list(webs_t wp, RT_802_11_MAC_TABLE *mp, int num_ss_rx, int ap_idx)
 				getRate(mp->Entry[i].TxRate), getRate(RxRate),
 				rssi,
 				mp->Entry[i].Psm ? "YES" : "NO",
+				get_sec_mode_str(mp->Entry[i].SecMode),
 				hr, min, sec
 			);
 	}

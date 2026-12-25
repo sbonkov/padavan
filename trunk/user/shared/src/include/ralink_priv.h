@@ -114,6 +114,17 @@ typedef union _MACHTTRANSMIT_SETTING {
 	unsigned short word;
 } MACHTTRANSMIT_SETTING, *PMACHTTRANSMIT_SETTING;
 
+/* per-client security mode, keep in sync with oid.h (mt7615 driver) */
+enum STA_SEC_MODE {
+	STA_SEC_UNKNOWN = 0,
+	STA_SEC_OPEN,
+	STA_SEC_WEP,
+	STA_SEC_WPA,
+	STA_SEC_WPA2,
+	STA_SEC_WPA3,
+	STA_SEC_OWE,
+};
+
 typedef struct _RT_802_11_MAC_ENTRY {
 	unsigned char	ApIdx;
 	unsigned char	Addr[ETHER_ADDR_LEN];
@@ -123,6 +134,7 @@ typedef struct _RT_802_11_MAC_ENTRY {
 	char		AvgRssi0;
 	char		AvgRssi1;
 	char		AvgRssi2;
+	unsigned char	SecMode; // enum STA_SEC_MODE, former padding byte (0 if driver doesn't fill it)
 	unsigned int	ConnectedTime;
 	MACHTTRANSMIT_SETTING	TxRate;
 	unsigned int	LastRxRate;

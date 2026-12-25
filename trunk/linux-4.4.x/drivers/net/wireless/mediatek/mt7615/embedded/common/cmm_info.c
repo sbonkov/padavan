@@ -4946,6 +4946,44 @@ USHORT RTMPGetLastTxRate(PRTMP_ADAPTER pAd, MAC_TABLE_ENTRY *pEntry)
 	return lastTxRate.word;
 }
 
+/* security mode negotiated by this client (not the one configured for the BSS) */
+static UCHAR
+get_mac_entry_sec_mode(MAC_TABLE_ENTRY *pEntry)
+{
+	struct _SECURITY_CONFIG *pSec = &pEntry->SecConfig;
+	UINT32 akm = pSec->AKMMap;
+
+	/*
+		AKM bits add up when a client reconnects with another mode while its
+		entry is still alive. key_deri_alg always belongs to the last one.
+	*/
+	if ((IS_AKM_SAE_SHA256(akm) || IS_AKM_FT_SAE_SHA256(akm)) &&
+		!(IS_AKM_WPA2PSK(akm) && (pSec->key_deri_alg == SEC_KEY_DERI_SHA1)))
+		return STA_SEC_WPA3;
+
+	if (IS_AKM_SUITEB_SHA256(akm) || IS_AKM_SUITEB_SHA384(akm) || IS_AKM_WPA3(akm))
+		return STA_SEC_WPA3;
+
+	if (IS_AKM_OWE(akm))
+		return STA_SEC_OWE;
+
+	if (IS_AKM_WPA2(akm) || IS_AKM_WPA2PSK(akm) ||
+		IS_AKM_WPA2_SHA256(akm) || IS_AKM_WPA2PSK_SHA256(akm) ||
+		IS_AKM_FT_WPA2(akm) || IS_AKM_FT_WPA2PSK(akm) || IS_AKM_FT_WPA2_SHA384(akm))
+		return STA_SEC_WPA2;
+
+	if (IS_AKM_WPA1(akm) || IS_AKM_WPA1PSK(akm))
+		return STA_SEC_WPA;
+
+	if (IS_AKM_OPEN(akm) || IS_AKM_SHARED(akm) || IS_AKM_AUTOSWITCH(akm)) {
+		if (pEntry->wdev && IS_CIPHER_WEP(pEntry->wdev->SecConfig.PairwiseCipher))
+			return STA_SEC_WEP;
+		return STA_SEC_OPEN;
+	}
+
+	return STA_SEC_UNKNOWN;
+}
+
 static VOID
 copy_mac_table_entry(PRTMP_ADAPTER pAd, RT_802_11_MAC_ENTRY *pDst, MAC_TABLE_ENTRY *pEntry)
 {
@@ -4968,6 +5006,7 @@ copy_mac_table_entry(PRTMP_ADAPTER pAd, RT_802_11_MAC_ENTRY *pDst, MAC_TABLE_ENT
 
 	pDst->TxRate.word = RTMPGetLastTxRate(pAd, pEntry);
 	pDst->LastRxRate = pEntry->LastRxRate;
+	pDst->SecMode = get_mac_entry_sec_mode(pEntry);
 }
 
 VOID RTMPIoctlGetMacTableStaInfo(
@@ -5046,6 +5085,7 @@ VOID RTMPIoctlGetMacTableStaInfo(
 			pDst->ConnectedTime = pEntry->StaConnectTime;
 			pDst->TxRate.word = RTMPGetLastTxRate(pAd, pEntry);
 			pDst->LastRxRate = pEntry->LastRxRate;
+			pDst->SecMode = get_mac_entry_sec_mode(pEntry);
 			pMacTab->Num += 1;
 		}
 	}
