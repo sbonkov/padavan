@@ -42,7 +42,20 @@ function initial(){
 	show_menu(5,17,0);
 	showmenu();
 	show_footer();
+	update_wg_status();
+}
 
+function update_wg_status(){
+	var p, s = '';
+	if (now_wg.client){
+		p = now_wg.client[0];
+		s = wg_label(p && wg_is_active(p));
+		if (p)
+			s += '&nbsp; Last handshake: ' + wg_age_str(p.age) +
+				'<br />Received: ' + bytesToSize(p.rx, 1) + ', sent: ' + bytesToSize(p.tx, 1);
+	}
+	$j('#wg_status').html(s);
+	showhide_div('wg_status_row', now_wg.client ? 1 : 0);
 }
 function showmenu(){
 showhide_div('allink', found_app_aliddns());
@@ -165,6 +178,11 @@ function done_validating(action){
 												</div>
 											</td>
 
+										</tr>
+
+										<tr id="wg_status_row" style="display:none">
+											<th>Status</th>
+											<td id="wg_status"></td>
 										</tr>
 
 										<tr>

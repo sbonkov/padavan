@@ -43,7 +43,32 @@ function initial(){
 	showmenu();
 	show_footer();
 	init_wgs();
+	update_wg_status();
+}
 
+/* names of the saved clients, the inputs may already be edited */
+function saved_name(key){
+	var i;
+	for (i = 0; i < WGS_PEERS; i++)
+		if (el('wgs_peer_key_' + i).defaultValue == key)
+			return el('wgs_peer_name_' + i).defaultValue;
+	return '';
+}
+
+function update_wg_status(){
+	var i, p, peers = now_wg.server, tb = $j('#wg_status').empty();
+	showhide_div('wg_status_table', (peers && peers.length) ? 1 : 0);
+	for (i = 0; peers && i < peers.length; i++){
+		p = peers[i];
+		$j('<tr>').append(
+			$j('<td>').text(saved_name(p.key) || p.key.substring(0, 8) + '...'),
+			$j('<td>').text(p.ips.replace(/\/32$/, '')),
+			$j('<td>').html(wg_label(wg_is_active(p))),
+			$j('<td>').text(p.ep.replace(/:\d+$/, '') || '-'),
+			$j('<td>').text(wg_age_str(p.age)),
+			$j('<td>').text(bytesToSize(p.rx, 1) + ' / ' + bytesToSize(p.tx, 1))
+		).appendTo(tb);
+	}
 }
 function showmenu(){
 showhide_div('allink', found_app_aliddns());
@@ -463,6 +488,22 @@ function done_validating(action){
 											<th width="30%">Clients can access</th>
 											<td><select name="wgs_access" id="wgs_access" class="input" style="width: 212px"><option value="0" <% nvram_match_x("", "wgs_access", "0", "selected"); %>>LAN and Internet</option><option value="1" <% nvram_match_x("", "wgs_access", "1", "selected"); %>>LAN only</option><option value="2" <% nvram_match_x("", "wgs_access", "2", "selected"); %>>Internet only</option></select></td>
 										</tr>
+									</table>
+									<table id="wg_status_table" width="100%" align="center" cellpadding="4" cellspacing="0" class="table" style="display:none">
+										<thead>
+											<tr>
+												<th colspan="6" style="background-color: #E3E3E3;">Status</th>
+											</tr>
+											<tr>
+												<th>Name</th>
+												<th>VPN IP</th>
+												<th>Status</th>
+												<th>Connected from</th>
+												<th>Last handshake</th>
+												<th>Received / sent</th>
+											</tr>
+										</thead>
+										<tbody id="wg_status"></tbody>
 									</table>
 									<table width="100%" align="center" cellpadding="4" cellspacing="0" class="table">
 										<tr>

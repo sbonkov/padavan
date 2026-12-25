@@ -18,6 +18,7 @@ var is_ie11p = (/trident\/7\./).test(uagent);
 var is_mobile = (/iphone|ipod|ipad|iemobile|android|blackberry|fennec/).test(uagent);
 
 var new_wan_internet = '<% nvram_get_x("", "link_internet"); %>';
+var now_wg = <% wg_status(); %>;
 var id_check_status = 0;
 var id_system_info = 0;
 
@@ -84,6 +85,62 @@ function notify_status_vpn_client(vpnc_state){
 		update_vpnc_status(vpnc_state);
 }
 
+/* a live WireGuard tunnel renews its handshake every 2 minutes */
+function wg_is_active(peer){
+	return (peer.age >= 0 && peer.age < 180);
+}
+
+function wg_count_active(peers){
+	var i, n = 0;
+	for (i = 0; peers && i < peers.length; i++)
+		if (wg_is_active(peers[i]))
+			n++;
+	return n;
+}
+
+function wg_age_str(age){
+	if (age < 0)
+		return 'never';
+	if (age < 60)
+		return age + ' s ago';
+	if (age < 3600)
+		return Math.floor(age / 60) + ' min ago';
+	if (age < 86400)
+		return Math.floor(age / 3600) + ' h ago';
+	return Math.floor(age / 86400) + ' days ago';
+}
+
+function wg_label(active){
+	return '<span class="label label-' + (active ? 'success">Connected' : 'warning">Not connected') + '</span>';
+}
+
+function update_wg_button(){
+	var btn = document.getElementById('wg_btn');
+	var n_cli, n_srv, title = [];
+	if (!btn)
+		return;
+	n_cli = wg_count_active(now_wg.client);
+	n_srv = wg_count_active(now_wg.server);
+	if (now_wg.client)
+		title.push('client ' + (n_cli ? 'connected' : 'not connected'));
+	if (now_wg.server)
+		title.push('server: ' + n_srv + ' connected');
+	btn.style.display = title.length ? '' : 'none';
+	btn.className = 'btn btn-mini' + ((n_cli || n_srv) ? ' btn-success' : '');
+	btn.title = 'WireGuard ' + title.join(', ');
+}
+
+function go_wireguard(){
+	location.href = (now_wg.server && (!now_wg.client || !wg_count_active(now_wg.client))) ?
+		'/Advanced_wireguard_srv.asp' : '/Advanced_wireguard.asp';
+}
+
+function notify_status_wireguard(){
+	update_wg_button();
+	if (typeof(update_wg_status) === 'function')
+		update_wg_status();
+}
+
 function get_changed_status(){
 	var $j = jQuery.noConflict();
 	$j.ajax({
@@ -97,6 +154,7 @@ function get_changed_status(){
 		success: function(response) {
 			notify_status_internet(now_wan_internet);
 			notify_status_vpn_client(now_vpnc_state);
+			notify_status_wireguard();
 			enableCheckChangedStatus();
 		}
 	});
@@ -365,7 +423,7 @@ function show_banner(L3){
 	bc += '  </tr>\n';
 	bc += '  <tr>\n';
 	bc += '    <td><button type="button" id="commit_btn" class="btn btn-mini" style="width: 114px; height: 21px; outline:0; '+enabledBtnCommit+'" onclick="commit();"><i class="icon icon-fire"></i>&nbsp;<#CTL_Commit#></button></td>\n';
-	bc += '    <td><button type="button" id="logout_btn" class="btn btn-mini" style="height: 21px; outline:0;" title="<#t1Logout#>" onclick="logout();"><i class="icon icon-user"></i></button> <button type="button" id="reboto_btn" class="btn btn-mini" style="height: 21px; outline:0;" title="<#BTN_REBOOT#>" onclick="reboot();"><i class="icon icon-repeat"></i></button> <button type="button" id="freememory_trash" class="btn btn-mini" style="height: 21px; outline:0;" title="<#BTN_FREEMEMORY#>" onclick="freememory();"><i class="icon icon-trash"></i></button></td>\n';
+	bc += '    <td><button type="button" id="logout_btn" class="btn btn-mini" style="height: 21px; outline:0;" title="<#t1Logout#>" onclick="logout();"><i class="icon icon-user"></i></button> <button type="button" id="reboto_btn" class="btn btn-mini" style="height: 21px; outline:0;" title="<#BTN_REBOOT#>" onclick="reboot();"><i class="icon icon-repeat"></i></button> <button type="button" id="freememory_trash" class="btn btn-mini" style="height: 21px; outline:0;" title="<#BTN_FREEMEMORY#>" onclick="freememory();"><i class="icon icon-trash"></i></button> <button type="button" id="wg_btn" class="btn btn-mini" style="height: 21px; outline:0; display:none;" onclick="go_wireguard();">WG</button></td>\n';
 	bc += '  </tr>\n';
 	bc += '</table>\n';
 	bc += '</div>\n';
@@ -378,6 +436,7 @@ function show_banner(L3){
 	bc +='</td></tr></table>\n';
 
 	$("TopBanner").innerHTML = bc;
+	update_wg_button();
 
 	show_loading_obj();
 	show_top_status();

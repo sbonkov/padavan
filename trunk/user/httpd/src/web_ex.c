@@ -2277,6 +2277,73 @@ static int dns2tcp_status_hook(int eid, webs_t wp, int argc, char **argv)
 }
 #endif
 
+#if defined (APP_WIREGUARD)
+/* JSON list of peers, "[]" if the interface is down. The first line of the
+   dump and the 2nd field of each peer are secret keys and are never printed. */
+static void
+print_wg_peers(webs_t wp, const char *ifname)
+{
+	FILE *fp;
+	char buf[1024], key[64], endpoint[80], ips[256];
+	unsigned long long rx, tx;
+	long long hs, age;
+	int i_peers = 0;
+
+	websWrite(wp, "[");
+
+	snprintf(buf, sizeof(buf), "/sys/class/net/%s", ifname);
+	if (access(buf, F_OK) == 0) {
+		snprintf(buf, sizeof(buf), "wg show %s dump 2>/dev/null", ifname);
+		fp = popen(buf, "r");
+		if (fp) {
+			while (fgets(buf, sizeof(buf), fp)) {
+				/* key, psk, endpoint, allowed ips, handshake, rx, tx, keepalive */
+				if (sscanf(buf, "%63s %*s %79s %255s %lld %llu %llu %*s",
+					   key, endpoint, ips, &hs, &rx, &tx) != 6)
+					continue;
+				
+				age = -1;
+				if (hs > 0) {
+					age = (long long)time(NULL) - hs;
+					if (age < 0)
+						age = 0;
+				}
+				
+				websWrite(wp, "%s{\"key\": \"%s\", \"ep\": \"%s\", \"ips\": \"%s\", \"age\": %lld, \"rx\": %llu, \"tx\": %llu}",
+					(i_peers++ > 0) ? ", " : "", key,
+					(endpoint[0] == '(') ? "" : endpoint,
+					(ips[0] == '(') ? "" : ips, age, rx, tx);
+			}
+			pclose(fp);
+		}
+	}
+
+	websWrite(wp, "]");
+}
+#endif
+
+/* {"client": peers, "server": peers}, null for the disabled ones */
+static int wg_status_hook(int eid, webs_t wp, int argc, char **argv)
+{
+#if defined (APP_WIREGUARD)
+	websWrite(wp, "{\"client\": ");
+	if (nvram_get_int("wireguard_enable") == 1)
+		print_wg_peers(wp, IFNAME_CLIENT_WG);
+	else
+		websWrite(wp, "null");
+
+	websWrite(wp, ", \"server\": ");
+	if (nvram_get_int("wgs_enable") == 1)
+		print_wg_peers(wp, IFNAME_SERVER_WG);
+	else
+		websWrite(wp, "null");
+	websWrite(wp, "}");
+#else
+	websWrite(wp, "{\"client\": null, \"server\": null}");
+#endif
+	return 0;
+}
+
 #if defined (APP_ZEROTIER)
 static int zerotier_status_hook(int eid, webs_t wp, int argc, char **argv)
 {
@@ -4517,6 +4584,7 @@ struct ej_handler ej_handlers[] =
 	{ "pdnsd_status", pdnsd_status_hook},
 	{ "dns2tcp_status", dns2tcp_status_hook},
 #endif
+	{ "wg_status", wg_status_hook},
 #if defined (APP_ZEROTIER)
 	{ "zerotier_status", zerotier_status_hook},
 #endif
