@@ -387,6 +387,9 @@ function show_banner(L3){
 var only_wireguard = found_app_wireguard() && !found_app_aliddns() && !found_app_zerotier() && !found_app_ddnsto();
 var tunnel_title = only_wireguard ? "<#menu5_35#>" : "<#menu5_30#>";
 
+// DNS over HTTPS is the only DNS service: name the menu after it
+var dns_title = found_app_adguardhome() ? "<#menu5_29#>" : "DoH";
+
 var tabtitle = new Array(21);
 var tablink = new Array(21);
 tabtitle[0] = new Array("", "<#menu5_1_1#>", "<#menu5_1_2#>", "<#menu5_1_3#>", "<#menu5_1_4#>", "<#menu5_1_5#>", "<#menu5_1_6#>");
@@ -415,7 +418,7 @@ if (found_app_adbyby()){
 	tabtitle[14] = new Array("", "<#menu5_20_1#>");
 }
 if (found_app_smartdns()||found_app_adguardhome()){
-	tabtitle[15] = new Array("", "<#menu5_29#>");
+	tabtitle[15] = new Array("", dns_title);
 }
 
 if (found_app_aliddns()||found_app_zerotier()||found_app_ddnsto()||found_app_wireguard()){
@@ -532,7 +535,7 @@ if (found_app_adbyby()){
 } else menuL2_title.push("");
 
 if (found_app_smartdns()||found_app_adguardhome()){
-	menuL2_title.push("<#menu5_29#>");
+	menuL2_title.push(dns_title);
 } else menuL2_title.push("");
 
 if (found_app_aliddns()||found_app_zerotier()||found_app_ddnsto()||found_app_wireguard()){
