@@ -19,12 +19,12 @@ logger -t "Autostart" "Checking whether the router is connected to the internet!
 count=0
 while :
 do
-	ping -c 1 -W 1 -q 223.5.5.5 1>/dev/null 2>&1
+	ping -c 1 -W 1 -q 1.1.1.1 1>/dev/null 2>&1
 	if [ "$?" == "0" ]; then
 		break
 	fi
 	sleep 5
-	ping -c 1 -W 1 -q baidu.com 1>/dev/null 2>&1
+	ping -c 1 -W 1 -q 8.8.8.8 1>/dev/null 2>&1
 	if [ "$?" == "0" ]; then
 		break
 	fi
