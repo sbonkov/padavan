@@ -1116,8 +1116,31 @@ function validate_hex(obj){
 		return true;
 }
 
-function validate_psk(psk_obj){
+// Personal modes in *_wpa_mode: 1 - WPA, 2 - WPA2, 0 - WPA/WPA2, 5 - WPA2/WPA3, 6 - WPA3
+var wpa3_opts = support_wpa3() ? 2 : 0;
+
+function is_wpa3_mode(wpa_mode){
+	return (wpa_mode == "5" || wpa_mode == "6");
+}
+
+function init_wpa3_options(sel_obj){
+	if(support_wpa3())
+		return;
+	for(var i = sel_obj.length - 1; i >= 0; i--){
+		if(sel_obj.options[i].text.indexOf("WPA3") >= 0)
+			sel_obj.remove(i);
+	}
+}
+
+function validate_psk(psk_obj, wpa_mode){
 	var psk_length = psk_obj.value.length;
+	if(is_wpa3_mode(wpa_mode) && psk_length > 63){
+		alert("The WPA3 password must be 8 to 63 characters long.");
+		psk_obj.focus();
+		psk_obj.select();
+		
+		return false;
+	}
 	if(psk_length < 8){
 		alert("<#JS_passzero#>");
 		psk_obj.value = "00000000";

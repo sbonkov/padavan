@@ -71,6 +71,7 @@ function initial(){
 		document.form.rt_wpa_psk.value = "Please type Password";
 
 	insertChannelOption();
+	init_wpa3_options(document.form.rt_auth_mode);
 	rt_auth_mode_change(1);
 
 	document.form.rt_channel.value = document.form.rt_channel_orig.value;
@@ -200,7 +201,7 @@ function validForm(){
 			return false;
 
 	if(auth_mode == "psk"){
-		if(!validate_psk(document.form.rt_wpa_psk))
+		if(!validate_psk(document.form.rt_wpa_psk, document.form.rt_wpa_mode.value))
 			return false;
 		
 		if(!validate_range(document.form.rt_wpa_gtk_rekey, 0, 2592000))
@@ -464,6 +465,8 @@ function validate_wlphrase(s, v, obj){
                                                     <option value="psk" <% nvram_double_match_x("", "rt_auth_mode", "psk", "", "rt_wpa_mode", "1", "selected"); %>>WPA-Personal</option>
                                                     <option value="psk" <% nvram_double_match_x("", "rt_auth_mode", "psk", "", "rt_wpa_mode", "2", "selected"); %>>WPA2-Personal</option>
                                                     <option value="psk" <% nvram_double_match_x("", "rt_auth_mode", "psk", "", "rt_wpa_mode", "0", "selected"); %>>WPA-Auto-Personal</option>
+                                                    <option value="psk" <% nvram_double_match_x("", "rt_auth_mode", "psk", "", "rt_wpa_mode", "5", "selected"); %>>WPA2/WPA3-Personal</option>
+                                                    <option value="psk" <% nvram_double_match_x("", "rt_auth_mode", "psk", "", "rt_wpa_mode", "6", "selected"); %>>WPA3-Personal</option>
                                                     <option value="wpa" <% nvram_double_match_x("", "rt_auth_mode", "wpa", "", "rt_wpa_mode", "3", "selected"); %>>WPA-Enterprise (Radius)</option>
                                                     <option value="wpa2" <% nvram_match_x("", "rt_auth_mode", "wpa2", "selected"); %>>WPA2-Enterprise (Radius)</option>
                                                     <option value="wpa" <% nvram_double_match_x("", "rt_auth_mode", "wpa", "", "rt_wpa_mode", "4", "selected"); %>>WPA-Auto-Enterprise (Radius)</option>

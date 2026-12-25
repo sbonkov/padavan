@@ -36,6 +36,7 @@ var had_wrong_wep_key = false;
 <% wl_bssid_5g(); %>
 
 function initial(){
+	init_wpa3_options(document.form.wl_auth_mode);
 	flash_button();
 	loadXML();
 
@@ -71,6 +72,10 @@ function initial(){
 			document.form.wl_auth_mode[4].selected = true;
 		else if(document.form.wl_wpa_mode.value == "1")
 			document.form.wl_auth_mode[2].selected = true;
+		else if(wpa3_opts && document.form.wl_wpa_mode.value == "5")
+			document.form.wl_auth_mode[5].selected = true;
+		else if(wpa3_opts && document.form.wl_wpa_mode.value == "6")
+			document.form.wl_auth_mode[6].selected = true;
 		else
 			document.form.wl_auth_mode[3].selected = true;
 	}
@@ -102,6 +107,10 @@ function show_middle_status_router(){
 			security_mode = "WPA2-Personal";
 		else if(wpa_mode == "0")
 			security_mode = "WPA-Auto-Personal";
+		else if(wpa_mode == "5")
+			security_mode = "WPA2/WPA3-Personal";
+		else if(wpa_mode == "6")
+			security_mode = "WPA3-Personal";
 	}
 	else if(auth_mode == "wpa"){
 		if(wpa_mode == "3")
@@ -173,7 +182,7 @@ function wl_auth_mode_change(isload){
 	if(mode == "psk"){
 		if(opts[opts.selectedIndex].text == "WPA-Personal")
 			new_array = new Array("TKIP");
-		else if(opts[opts.selectedIndex].text == "WPA2-Personal")
+		else if(opts[opts.selectedIndex].text == "WPA2-Personal" || opts[opts.selectedIndex].text.indexOf("WPA3") >= 0)
 			new_array = new Array("AES");
 		else
 			new_array = new Array("AES", "TKIP+AES");
@@ -346,6 +355,10 @@ function change_auth_mode(auth_mode_obj){
 			document.form.wl_wpa_mode.value="2";
 		else if(opts[opts.selectedIndex].text == "WPA-Auto-Personal")
 			document.form.wl_wpa_mode.value="0";
+		else if(opts[opts.selectedIndex].text == "WPA2/WPA3-Personal")
+			document.form.wl_wpa_mode.value="5";
+		else if(opts[opts.selectedIndex].text == "WPA3-Personal")
+			document.form.wl_wpa_mode.value="6";
 		else if(opts[opts.selectedIndex].text == "WPA-Enterprise (Radius)")
 			document.form.wl_wpa_mode.value="3";
 		else if(opts[opts.selectedIndex].text == "WPA-Auto-Enterprise (Radius)")
@@ -475,7 +488,7 @@ function submitForm(){
 		return false;
 
 	if(auth_mode == "psk"){
-		if(!validate_psk(document.form.wl_wpa_psk))
+		if(!validate_psk(document.form.wl_wpa_psk, document.form.wl_wpa_mode.value))
 			return false;
 	}
 	else{
@@ -521,9 +534,9 @@ function nmode_limitation2(){
 			document.form.wl_auth_mode.selectedIndex = 3;
 			document.form.wl_wpa_mode.value = 2;
 		}
-		else if(document.form.wl_auth_mode.selectedIndex == 5){
+		else if(document.form.wl_auth_mode.selectedIndex == 5 + wpa3_opts){
 			alert("<#WLANConfig11n_nmode_limition_hint#>");
-			document.form.wl_auth_mode.selectedIndex = 6;
+			document.form.wl_auth_mode.selectedIndex = 6 + wpa3_opts;
 		}
 		wl_auth_mode_change(1);
 	}
@@ -646,6 +659,8 @@ window.onunload  = function(){
 		<option value="psk" <% nvram_double_match_x("", "wl_auth_mode", "psk", "", "wl_wpa_mode", "1", "selected"); %>>WPA-Personal</option>
 		<option value="psk" <% nvram_double_match_x("", "wl_auth_mode", "psk", "", "wl_wpa_mode", "2", "selected"); %>>WPA2-Personal</option>
 		<option value="psk" <% nvram_double_match_x("", "wl_auth_mode", "psk", "", "wl_wpa_mode", "0", "selected"); %>>WPA-Auto-Personal</option>
+		<option value="psk" <% nvram_double_match_x("", "wl_auth_mode", "psk", "", "wl_wpa_mode", "5", "selected"); %>>WPA2/WPA3-Personal</option>
+		<option value="psk" <% nvram_double_match_x("", "wl_auth_mode", "psk", "", "wl_wpa_mode", "6", "selected"); %>>WPA3-Personal</option>
 		<option value="wpa" <% nvram_double_match_x("", "wl_auth_mode", "wpa", "", "wl_wpa_mode", "3", "selected"); %>>WPA-Enterprise (Radius)</option>
 		<option value="wpa2" <% nvram_match_x("", "wl_auth_mode", "wpa2", "selected"); %>>WPA2-Enterprise (Radius)</option>
 		<option value="wpa" <% nvram_double_match_x("", "wl_auth_mode", "wpa", "", "wl_wpa_mode", "4", "selected"); %>>WPA-Auto-Enterprise (Radius)</option>

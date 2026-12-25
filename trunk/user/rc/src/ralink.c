@@ -566,7 +566,7 @@ static int
 gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 {
 	FILE *fp;
-	char list[2048], *p_str, *c_val_mbss[2];
+	char list[2048], *p_str, *c_val_mbss[2], *c_val_guest;
 	int i, i_num,  i_val, i_wmm, i_ldpc;
 	int i_mode_x, i_phy_mode, i_gfe, i_auth, i_encr, i_wep, i_wds;
 	int i_ssid_num, i_channel, i_channel_max, i_HTBW_MAX;
@@ -1033,6 +1033,15 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 		} else if (i_val == 2) {
 			i_auth = 3; // WPA2 PSK
 			c_val_mbss[0] = "WPA2PSK";
+#if defined (USE_WPA3)
+		/* the driver enables PMF by itself (capable or required) */
+		} else if (i_val == 5) {
+			i_auth = 9; // WPA2 PSK or WPA3 SAE
+			c_val_mbss[0] = "WPA2PSKWPA3PSK";
+		} else if (i_val == 6) {
+			i_auth = 10; // WPA3 SAE
+			c_val_mbss[0] = "WPA3PSK";
+#endif
 		} else {
 			i_auth = 4; // WPA PSK or WPA2 PSK
 			c_val_mbss[0] = "WPAPSKWPA2PSK";
@@ -1066,10 +1075,17 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 			c_val_mbss[1] = "WPAPSK";
 		else if (i_val == 2)
 			c_val_mbss[1] = "WPA2PSK";
+#if defined (USE_WPA3)
+		else if (i_val == 5)
+			c_val_mbss[1] = "WPA2PSKWPA3PSK";
+		else if (i_val == 6)
+			c_val_mbss[1] = "WPA3PSK";
+#endif
 		else
 			c_val_mbss[1] = "WPAPSKWPA2PSK";
 	}
 	fprintf(fp, "AuthMode=%s;%s\n", c_val_mbss[0], c_val_mbss[1]);
+	c_val_guest = c_val_mbss[1];
 
 	//EncrypType (MBSSID used)
 	i_encr = 0;  // None
@@ -1081,6 +1097,8 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 		c_val_mbss[0] = "WEP";
 	} else if (i_auth != 0) {
 		p_str = nvram_wlan_get(is_aband, "crypto");
+		if (i_auth == 9 || i_auth == 10)
+			p_str = "aes"; // WPA3 can't use TKIP
 		if (!strcmp(p_str, "tkip")) {
 			i_encr = 2;  // TKIP
 			c_val_mbss[0] = "TKIP";
@@ -1095,6 +1113,8 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 	p_str = nvram_wlan_get(is_aband, "guest_auth_mode");
 	if (!strcmp(p_str, "psk")) {
 		p_str = nvram_wlan_get(is_aband, "guest_crypto");
+		if (strstr(c_val_guest, "WPA3"))
+			p_str = "aes"; // WPA3 can't use TKIP
 		if (!strcmp(p_str, "tkip"))
 			c_val_mbss[1] = "TKIP";
 		else if (!strcmp(p_str, "aes"))

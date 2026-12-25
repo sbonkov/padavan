@@ -78,6 +78,7 @@ function initial(){
 	load_body();
 
 	change_guest_enabled(0);
+	init_wpa3_options(document.form.wl_guest_auth_mode);
 	change_guest_auth_mode(0);
 }
 
@@ -158,7 +159,7 @@ function validForm(){
 	}
 
 	if(mode == "psk"){
-		if(!validate_psk(document.form.wl_guest_wpa_psk))
+		if(!validate_psk(document.form.wl_guest_wpa_psk, document.form.wl_guest_wpa_mode.value))
 			return false;
 	}
 
@@ -205,6 +206,13 @@ function change_guest_auth_mode(mflag) {
 				document.form.wl_guest_crypto.options[1].selected = 1;
 				document.form.wl_guest_wpa_mode.value = "2";
 			}
+		}
+		else if(opts[opts.selectedIndex].text.indexOf("WPA3") >= 0)
+		{
+			document.form.wl_guest_crypto.value = "aes";
+			inputCtrl(document.form.wl_guest_crypto, 0);
+			if (mflag == 1)
+				document.form.wl_guest_wpa_mode.value = (opts[opts.selectedIndex].text == "WPA3-Personal") ? "6" : "5";
 		}
 		else if(opts[opts.selectedIndex].text == "WPA-Personal")
 		{
@@ -421,6 +429,8 @@ function change_guest_auth_mode(mflag) {
                                                     <option value="psk" <% nvram_double_match_x("", "wl_guest_auth_mode", "psk", "", "wl_guest_wpa_mode", "1", "selected"); %>>WPA-Personal</option>
                                                     <option value="psk" <% nvram_double_match_x("", "wl_guest_auth_mode", "psk", "", "wl_guest_wpa_mode", "2", "selected"); %>>WPA2-Personal</option>
                                                     <option value="psk" <% nvram_double_match_x("", "wl_guest_auth_mode", "psk", "", "wl_guest_wpa_mode", "0", "selected"); %>>WPA-Auto-Personal</option>
+                                                    <option value="psk" <% nvram_double_match_x("", "wl_guest_auth_mode", "psk", "", "wl_guest_wpa_mode", "5", "selected"); %>>WPA2/WPA3-Personal</option>
+                                                    <option value="psk" <% nvram_double_match_x("", "wl_guest_auth_mode", "psk", "", "wl_guest_wpa_mode", "6", "selected"); %>>WPA3-Personal</option>
                                                 </select>
                                             </td>
                                         </tr>
